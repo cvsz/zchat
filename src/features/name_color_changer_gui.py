@@ -22,6 +22,11 @@ import urllib.request
 from http.cookiejar import Cookie, CookieJar, MozillaCookieJar
 from pathlib import Path
 
+_TOOLS_DIR = Path(__file__).resolve().parent.parent.parent / "tools"
+if _TOOLS_DIR.is_dir():
+    sys.path.insert(0, str(_TOOLS_DIR))
+from browser_login import browser_login  # noqa: E402
+
 # Path detection: frozen vs source
 BASE = (
     Path(sys.executable).resolve().parent
@@ -33,8 +38,8 @@ APP_NAME = "name-color-changer"
 APP_TITLE = "ZChat Nickname Color Changer"
 APP_VERSION = "2.19.2"
 
-SETTINGS_URL = "https://profiles.camfrog.com/settings.php"
-POST_COLOR_URL = "https://profiles.camfrog.com/ajax/post_flair.php"
+SETTINGS_URL = "https://profiles.camfrog.com/th/settings.php"
+POST_COLOR_URL = "https://profiles.camfrog.com/th/ajax/update_flair_color.php"
 HOME_URL = "https://profiles.camfrog.com/home.php"
 
 DEFAULT_COLOR_A = 1
@@ -253,8 +258,8 @@ def fetch_settings(opener, timeout: float = TIMEOUT_DEFAULT) -> tuple[str, int]:
 def post_flair_color(
     opener, color_id: int, csrf: str, timeout: float = TIMEOUT_DEFAULT
 ) -> tuple[str, int, str | None]:
-    """Post nickname flair color change request."""
-    data = urllib.parse.urlencode({"id": str(color_id), "csrf": csrf}).encode("utf-8")
+    """POST to update_flair_color.php with form fields csrf and color_id."""
+    data = urllib.parse.urlencode({"csrf": csrf, "color_id": str(color_id)}).encode("utf-8")
     req = urllib.request.Request(
         POST_COLOR_URL,
         data=data,
@@ -369,7 +374,12 @@ def update_nickname_color_once(
             ra = exc.headers.get("Retry-After") if exc.headers else None
             ra_msg = f" (Retry-After: {ra})" if ra else ""
             return False, False, f"HTTP 429 rate limited on color update{ra_msg}", True
-        return False, False, f"color update HTTP error {exc.code}", True
+        body = ""
+        try:
+            body = exc.read().decode("utf-8", "replace")[:300]
+        except Exception:
+            body = "<unreadable>"
+        return False, False, f"color update HTTP error {exc.code}: {body}", True
     except (urllib.error.URLError, TimeoutError, OSError) as exc:
         return False, False, f"color update transport error: {type(exc).__name__}", True
 
@@ -483,9 +493,9 @@ def cookie_from_paste(raw: str) -> CookieJar:
         value=val,
         port=None,
         port_specified=False,
-        domain=".camfrog.com",
-        domain_specified=True,
-        domain_initial_dot=True,
+        domain="profiles.camfrog.com",
+        domain_specified=False,
+        domain_initial_dot=False,
         path="/",
         path_specified=True,
         secure=True,
@@ -1320,6 +1330,11 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--cookie", help="raw PHPSESSID cookie string for session")
     parser.add_argument(
+        "--auto-login",
+        action="store_true",
+        help="auto-fetch PHPSESSID by opening browser for manual Camfrog login",
+    )
+    parser.add_argument(
         "--alternate-colors",
         action="store_true",
         help="alternate nickname color between color A and B",
@@ -1378,6 +1393,9 @@ def main(argv: list[str] | None = None) -> int:
 
     opener = None
     raw_cookie = args.cookie or os.environ.get("WEBAUTH_USER")
+    if not raw_cookie and args.auto_login:
+        cookie_str, _ = browser_login()
+        raw_cookie = cookie_str
     if args.cookies_file:
         jar = MozillaCookieJar(args.cookies_file)
         jar.load(ignore_discard=True, ignore_expires=True)

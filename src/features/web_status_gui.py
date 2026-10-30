@@ -5572,7 +5572,7 @@ class WebStatusManager:
         color_preview_label.grid(row=0, column=6, sticky="w")
 
         color_loop_var = self.tk.BooleanVar(value=False)
-        colors_palette = ["#FF0000", "#FF7F00", "#FFFF00", "#00FF00", "#0000FF", "#4B0082", "#9400D3", "#000000"]
+        colors_palette = ["#00FF00", "#9400D3", "#FFD700"]
         context["_color_loop_idx"] = 0
         context["_color_loop_job"] = None
 
