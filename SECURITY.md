@@ -1,51 +1,37 @@
 # Security Policy
 
-Security is part of the default delivery baseline for repositories created from this template.
-
 ## Reporting a vulnerability
 
 Do not disclose exploitable vulnerabilities in public issues, pull requests, discussions, commit messages, logs, or generated evidence bundles.
 
-Use GitHub private vulnerability reporting/security advisories when enabled, or the repository's documented private security contact.
+Use GitHub private vulnerability reporting/security advisories when enabled, or contact the repository maintainer through GitHub.
 
 Include affected versions/commits, reproduction details, impact, prerequisites, and suggested remediation when available.
 
 ## Supported versions
 
-Each generated project must replace this section with its real support policy before its first production release.
+This repository is a Windows desktop automation toolset (Camfrog feature apps) plus a local ZChat Control Server. There are no public network services to support; the control server binds to loopback only and is not a production deployment. All credential material must be supplied by the operator locally and never committed.
 
 ## Repository security baseline
 
-Generated repositories should verify, not merely document:
+- `.env` and `.env.enc` are gitignored and never committed. `.env.example` contains safe placeholder names only.
+- CI runs `pip-audit` on `requirements-dev.txt` on every push and PR.
+- CodeQL and dependency-review workflows run on every push and PR.
+- Dependabot is configured for GitHub Actions and Python dependencies.
+- Actions permissions follow least privilege; fork PRs cannot access secrets or write tokens.
+- Baseline GitHub Actions are pinned to immutable SHAs.
+- Secret scanning/push protection should be enabled on the repository where available.
 
-- protected default branch
-- pull-request review before merge
-- required status checks
-- CODEOWNERS review where appropriate
-- conversation resolution
-- blocked force pushes/deletion
-- Dependabot vulnerability alerts/security updates
-- private vulnerability reporting
-- secret scanning/push protection where available
-- least-privilege Actions permissions
-- Actions cannot approve pull requests unless explicitly justified
+## Credential handling
 
-The helper `scripts/github_admin.py` can configure and verify the baseline when run with a GitHub identity that has Administration permission.
+Never commit Camfrog credentials, session cookies, API keys, machine identifiers, live chat contents, or realistic secrets. The on-disk `.env` is operator-supplied and gitignored. Real credentials must be rotated if they were ever present in a tracked file.
 
-## Engineering security expectations
+Realistic sample secrets must not appear in documentation, comments, or test fixtures.
 
-- Keep dependencies patched and review security alerts.
-- Keep CodeQL and dependency-review workflows enabled where supported.
-- Pin Actions according to supply-chain policy; this template pins baseline Actions to immutable SHAs.
-- Never commit credentials, tokens, private keys, production secrets, sensitive personal data, or realistic sample secrets.
-- Validate untrusted input and enforce authorization at trust boundaries.
-- Prefer fail-closed behavior for security-sensitive paths.
-- Preserve tenant/data isolation where applicable.
-- Review generated/third-party agent instructions as untrusted until explicitly adopted.
-- Do not weaken security gates merely to obtain a passing build.
+## Fail-closed behavior
+
+Security-sensitive paths (Windows foreground/background status submission, emergency stop, Authenticode signing, account/profile changes, clipboard/keyboard/mouse/desktop-focus) must fail closed when configuration is incomplete or verification cannot be completed. A status field update is not a nickname or profile flair update; external success requires a verified provider-specific adapter and observed external state.
 
 ## Incident handling
 
-Generated projects should document detection, containment, credential handling, remediation, recovery, validation, disclosure, and rollback appropriate to their risk profile.
-
-Security incidents affecting production systems should preserve evidence and use the smallest safe containment action consistent with the incident-response plan.
+Security incidents affecting the ZChat control plane or Windows automation should preserve evidence and use the smallest safe containment action consistent with the incident-response plan. Do not force-kill arbitrary or unverified processes; F3/F4 worker lifecycle must use validated configuration paths and supervised stop/start.
