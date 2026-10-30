@@ -521,6 +521,7 @@ def run_color_alternator(
     timeout: float = TIMEOUT_DEFAULT,
     time_module=None,
     print_fn=print,
+    infinity: bool = False,
 ) -> int:
     """Execute color alternator loop (A <-> B)."""
 
@@ -625,7 +626,7 @@ def run_color_alternator(
     interrupted = False
 
     try:
-        while cycle < max_cycles:
+        while cycle < max_cycles or infinity:
             target_id, target_hex = targets[curr_target_idx]
             safe_print(
                 f"[Cycle {cycle + 1}/{max_cycles}] Alternating to "
@@ -1369,6 +1370,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="explicit live consent for color alternation (default is dry-run)",
     )
     parser.add_argument(
+        "--infinity",
+        action="store_true",
+        help="loop forever without stopping after max_cycles",
+    )
+    parser.add_argument(
         "--timeout",
         type=float,
         default=TIMEOUT_DEFAULT,
@@ -1413,6 +1419,7 @@ def main(argv: list[str] | None = None) -> int:
         max_cycles=args.max_cycles,
         confirm=args.confirm,
         timeout=args.timeout,
+        infinity=args.infinity,
     )
 
 
